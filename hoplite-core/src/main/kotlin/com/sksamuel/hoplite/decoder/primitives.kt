@@ -149,7 +149,12 @@ class ShortDecoder : NonNullableLeafDecoder<Short> {
     type: KType,
     context: DecoderContext
   ): ConfigResult<Short> = when (node) {
-    is StringNode -> runCatching { node.value.toShort() }.toValidated { ThrowableFailure(it) }
+    is StringNode -> runCatching { node.value.toShort() }.toValidated {
+      when (it) {
+        is NumberFormatException -> ConfigFailure.NumberConversionError(node, type)
+        else -> ThrowableFailure(it)
+      }
+    }
     // Same overflow trap as IntDecoder.
     is LongNode -> if (node.value in Short.MIN_VALUE..Short.MAX_VALUE)
       node.value.toShort().valid()
