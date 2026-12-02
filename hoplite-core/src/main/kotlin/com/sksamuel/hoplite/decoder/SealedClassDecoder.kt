@@ -128,24 +128,19 @@ class SealedClassDecoder : NullHandlingDecoder<Any> {
           if (obj != null) return obj.valid() else ConfigFailure.NoSealedClassObjectSubtype(kclass, node.value)
         } else null
 
-        val attempts = subclasses
+        val results = subclasses
           .filter { subclass ->
             subclass hasConstructorsWithArgumentsNumberLessOrEqualTo node.expectedNumberOfConstructorArguments
           }
-          .map { context.attempt { DataClassDecoder().decodeWithMatchCount(node, it.createType(), context) } }
-        val results = attempts.map { it.first }
+          .map { DataClassDecoder().decodeWithMatchCount(node, it.createType(), context) }
 
         // among the subclasses that could be decoded, prefer the one whose constructor parameters were matched by the
         // most config keys, so that a subclass is not chosen just because its unmatched parameters have defaults;
-        // on a tie, the order from above applies as `maxByOrNull` returns the first maximum.
-        // Only the marks made while decoding the chosen subclass are kept.
+        // on a tie, the order from above applies as `maxByOrNull` returns the first maximum
         val success = results.filterIsInstance<Validated.Valid<DataClassDecoder.Decoded>>()
           .filter { if (node is MapNode && node.size == 0) true else it.value.matchedParams > 0 }
           .maxByOrNull { it.value.matchedParams }
-        if (success != null) {
-          context.used.putAll(attempts.first { it.first === success }.second)
-          return success.value.value.valid()
-        }
+        if (success != null) return success.value.value.valid()
 
         // `results` may be empty if every subclass requires more mandatory constructor
         // arguments than the supplied node provides — `hasConstructorsWithArgumentsNumberLessOrEqualTo`

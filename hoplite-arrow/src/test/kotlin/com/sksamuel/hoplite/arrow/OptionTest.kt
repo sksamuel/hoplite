@@ -19,8 +19,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.util.*
 import kotlin.reflect.KType
-import kotlin.reflect.KTypeProjection
-import kotlin.reflect.full.createType
+import kotlin.reflect.typeOf
 
 @OptIn(ExperimentalHoplite::class)
 class OptionTest : FunSpec({
@@ -88,7 +87,7 @@ class OptionTest : FunSpec({
   test("a policy on the option type still sees it") {
     data class Test(val option: Option<String>, val other: String)
 
-    val optionType = Option::class.createType(listOf(KTypeProjection.invariant(String::class.createType())))
+    val optionType = typeOf<Option<String>>()
     val policy = object : SecretsPolicy {
       override fun isSecret(node: Node, type: KType?): Boolean = type == optionType
     }

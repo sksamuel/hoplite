@@ -41,6 +41,10 @@ data class DecoderContext(
   val checkUnresolvedSubstitutions: Boolean = false,
 ) {
 
+  // every type a path was decoded to, as decoders may try several alternatives such as constructors or sealed
+  // subtypes. a list, as types that differ only in their annotations are equal, so a set would drop them
+  internal val usedTypes: MutableMap<DotPath, MutableList<KType>> = mutableMapOf()
+
   /**
    * Returns a [Decoder] for type [type].
    */
@@ -55,20 +59,12 @@ data class DecoderContext(
    * Marks a node as marshalled into the given [type] with the resolved value [value].
    */
   fun used(node: Node, type: KType, value: Any?) {
+    val types = usedTypes.getOrPut(node.path) { mutableListOf() }
+    // keep the type of a state that was put in [used] directly
+    listOfNotNull(this.used[node.path]?.type, type).forEach { t ->
+      if (types.none { it.sameWithAnnotations(t) }) types.add(t)
+    }
     this.used[node.path] = NodeState(node, true, value, type)
-  }
-
-  /**
-   * Runs [decode] and returns its result with the marks it made, and removes those marks again.
-   * Decoders that try several alternatives use this to keep only the marks of the one they pick.
-   */
-  internal fun <T> attempt(decode: () -> T): Pair<T, Map<DotPath, NodeState>> {
-    val before = used.toMap()
-    val result = decode()
-    val marks = used.filter { (path, state) -> before[path] !== state }
-    used.clear()
-    used.putAll(before)
-    return result to marks
   }
 
   /**
@@ -81,6 +77,15 @@ data class DecoderContext(
     val zero = DecoderContext(DecoderRegistry.zero, emptyList(), emptyList(), resolvers = Resolving(emptyList(), Undefined))
   }
 }
+
+// KType equality ignores annotations, including the ones on type arguments
+private fun KType.sameWithAnnotations(other: KType): Boolean =
+  this == other && annotations == other.annotations &&
+    arguments.zip(other.arguments).all { (a, b) ->
+      val at = a.type
+      val bt = b.type
+      if (at == null || bt == null) at == bt else at.sameWithAnnotations(bt)
+    }
 
 data class NodeState(
   val node: Node,
