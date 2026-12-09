@@ -3,6 +3,7 @@
 package com.sksamuel.hoplite
 
 import com.sksamuel.hoplite.ClasspathResourceLoader.Companion.toClasspathResourceLoader
+import com.sksamuel.hoplite.codegen.GeneratedFactories
 import com.sksamuel.hoplite.decoder.DecoderRegistry
 import com.sksamuel.hoplite.env.Environment
 import com.sksamuel.hoplite.fp.getOrElse
@@ -245,7 +246,7 @@ class ConfigLoader(
     kclass: KClass<A>,
     prefix: String?,
   ): ConfigResult<A> {
-    require(kclass.isData) { "Can only decode into data classes [was ${kclass}]" }
+    require(GeneratedFactories.find(kclass) != null || kclass.isData) { "Can only decode into data classes [was ${kclass}]" }
     return parser.decode(kclass, environment, prefix)
   }
 
@@ -260,7 +261,7 @@ class ConfigLoader(
     prefix: String?,
     classpathResourceLoader: ClasspathResourceLoader = Companion::class.java.toClasspathResourceLoader()
   ): ConfigResult<A> {
-    require(kclass.isData) { "Can only decode into data classes [was ${kclass}]" }
+    require(GeneratedFactories.find(kclass) != null || kclass.isData) { "Can only decode into data classes [was ${kclass}]" }
     val configParser = createConfigParser(
       resourceOrFiles = resourceOrFiles,
       configSources = configSources,

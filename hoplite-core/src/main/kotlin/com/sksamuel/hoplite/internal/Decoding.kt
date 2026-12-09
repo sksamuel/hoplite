@@ -5,6 +5,7 @@ import com.sksamuel.hoplite.DecodedPath
 import com.sksamuel.hoplite.DecoderContext
 import com.sksamuel.hoplite.Node
 import com.sksamuel.hoplite.NodeState
+import com.sksamuel.hoplite.codegen.GeneratedFactories
 import com.sksamuel.hoplite.decoder.DecoderRegistry
 import com.sksamuel.hoplite.decoder.DotPath
 import com.sksamuel.hoplite.fp.flatMap
@@ -20,7 +21,7 @@ class Decoding(
 ) {
   fun <A : Any> decode(kclass: KClass<A>, node: Node, mode: DecodeMode, context: DecoderContext): ConfigResult<A> {
     return decoderRegistry.decoder(kclass)
-      .flatMap { it.decode(node, kclass.createType(), context) }
+      .flatMap { it.decode(node, GeneratedFactories.typeOf(kclass) ?: kclass.createType(), context) }
       .flatMap {
         DecodeModeValidator(mode).validate(
           it,

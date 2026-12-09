@@ -9,6 +9,7 @@ import com.sksamuel.hoplite.NullNode
 import com.sksamuel.hoplite.PrimitiveNode
 import com.sksamuel.hoplite.StringNode
 import com.sksamuel.hoplite.Undefined
+import com.sksamuel.hoplite.codegen.GeneratedFactories
 import com.sksamuel.hoplite.decodedPaths
 import com.sksamuel.hoplite.fp.NonEmptyList
 import com.sksamuel.hoplite.fp.Validated
@@ -34,7 +35,7 @@ class DataClassDecoder : NullHandlingDecoder<Any> {
       true -> {
         val kclass = type.classifier as KClass<*>
         // we don't handle sealed in here as we have a custom sealed decoder
-        kclass.isData && !kclass.isSealed && !kclass.isInline()
+        kclass.java.mayBeDataClass() && kclass.isData && !kclass.isSealed && !kclass.isInline()
       }
       false -> false
     }
@@ -67,6 +68,10 @@ class DataClassDecoder : NullHandlingDecoder<Any> {
   internal fun decodeWithMatchCount(node: Node, type: KType, context: DecoderContext): ConfigResult<Decoded> {
 
     val kclass = type.classifier as KClass<*>
+
+    // classes compiled with the Hoplite compiler plugin are bound without reflection
+    GeneratedFactories.find(kclass)?.let { return GeneratedDataClassDecoder(it).decodeWithMatchCount(node, type, context) }
+
     if (kclass.constructors.isEmpty()) {
       val instance = kclass.objectInstance
       if (instance != null && node is StringNode && node.value == type.simpleName.substringAfter("$")) {
@@ -196,7 +201,7 @@ class DataClassDecoder : NullHandlingDecoder<Any> {
    * node is checked first.
    */
   private fun checkUnresolved(node: Node, decoder: Decoder<*>, context: DecoderContext): ConfigResult<Node> =
-    if (!context.checkUnresolvedSubstitutions || (decoder is DataClassDecoder && node is MapNode)) node.valid()
+    if (!context.checkUnresolvedSubstitutions || (decoder.isDataClassDecoder() && node is MapNode)) node.valid()
     else UnresolvedSubstitutionChecker.process(node)
 
   private fun <A> construct(
