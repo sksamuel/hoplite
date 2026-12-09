@@ -106,7 +106,13 @@ class IntDecoder : NonNullableLeafDecoder<Int> {
         else -> ThrowableFailure(it)
       }
     }
-    is DoubleNode -> node.value.toInt().valid()
+    // Double.toInt() never fails: it drops the fractional part (1.5 -> 1) and clamps out-of-range
+    // values to Int.MIN_VALUE/Int.MAX_VALUE (3_000_000_000.0 -> 2147483647). Only accept whole
+    // values within Int range.
+    is DoubleNode -> if (node.value in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble() && node.value % 1 == 0.0)
+      node.value.toInt().valid()
+    else
+      ConfigFailure.NumberConversionError(node, type).invalid()
     // Long.toInt() silently truncates when the value is outside Int range — e.g. a JSON
     // integer literal of 3_000_000_000 would arrive as a LongNode and decode to a negative
     // Int. The String path uses toInt() which throws NumberFormatException on overflow, so
@@ -132,7 +138,12 @@ class ByteDecoder : NonNullableLeafDecoder<Byte> {
         else -> ThrowableFailure(it)
       }
     }
-    is DoubleNode -> runCatching { node.value.toInt().toByte() }.toValidated { ThrowableFailure(it) }
+    // Int.toByte() wraps around the Byte range, so 300.0 would become 44, that's why we explicitly require it
+    // to be within Byte range and whole.
+    is DoubleNode -> if (node.value in Byte.MIN_VALUE.toDouble()..Byte.MAX_VALUE.toDouble() && node.value % 1 == 0.0)
+      node.value.toInt().toByte().valid()
+    else
+      ConfigFailure.NumberConversionError(node, type).invalid()
     // Same overflow trap as IntDecoder: LongNode(1000) silently produced a Byte of -24.
     is LongNode -> if (node.value in Byte.MIN_VALUE..Byte.MAX_VALUE)
       node.value.toByte().valid()
