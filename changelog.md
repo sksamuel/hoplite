@@ -1,5 +1,8 @@
 # Changelog
 
+Newer changelogs moved to github releases:
+https://github.com/sksamuel/hoplite/releases
+
 ### 3.0.0
 
 * Breaking: the `EnvironmentVariablesPropertySource` now uses idiomatic environment variable format i.e. upper case (though lower
