@@ -58,7 +58,9 @@ private fun createNodeStates(
 
     val state = context.used.entries.find { it.key == node.path }?.value
 
-    val secret = secretsPolicy?.isSecret(node, state?.type) ?: false
+    // a value is secret if any of the types it was decoded to is, whichever of them was recorded last
+    val types = context.usedTypes[node.path].orEmpty().toList() + state?.type
+    val secret = secretsPolicy != null && types.any { secretsPolicy.isSecret(node, it) }
 
     NodeState(
       node = node,
