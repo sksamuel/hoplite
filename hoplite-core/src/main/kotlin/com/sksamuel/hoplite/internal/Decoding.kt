@@ -56,7 +56,7 @@ private fun createNodeStates(
 ): List<NodeState> {
   return root.traverse().map { node ->
 
-    val state = context.used.entries.find { it.key == node.path }?.value
+    val state = context.used[node.path]
 
     // a value is secret if any of the types it was decoded to is, whichever of them was recorded last
     val types = context.usedTypes[node.path].orEmpty().toList() + state?.type
