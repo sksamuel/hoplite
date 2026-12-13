@@ -29,6 +29,7 @@ import java.time.MonthDay
 import java.time.Period
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
+import kotlin.time.toKotlinDuration
 
 class LocalDateTimeDecoder : NonNullableLeafDecoder<LocalDateTime> {
   override fun supports(type: KType): Boolean = type.classifier == LocalDateTime::class
@@ -88,7 +89,7 @@ class KotlinDurationDecoder : NonNullableLeafDecoder<kotlin.time.Duration> {
   override fun safeLeafDecode(node: Node,
                               type: KType,
                               context: DecoderContext): ConfigResult<kotlin.time.Duration> = when (node) {
-    is StringNode -> parseDuration(node.value).map { it.toMillis().milliseconds }.mapInvalid { ConfigFailure.DecodeError(node, type) }
+    is StringNode -> parseDuration(node.value).map { it.toKotlinDuration() }.mapInvalid { ConfigFailure.DecodeError(node, type) }
     is LongNode -> node.value.milliseconds.valid()
     else -> ConfigFailure.DecodeError(node, type).invalid()
   }
