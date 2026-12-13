@@ -135,7 +135,12 @@ class YearDecoder : NonNullableLeafDecoder<Year> {
     is StringNode -> runCatching { Year.of(node.value.toInt()) }.toValidated {
       ConfigFailure.DecodeError(node, type)
     }
-    is LongNode -> Year.of(node.value.toInt()).valid()
+    // Long.toInt() wraps values outside Int range (4294969322 -> 2026), and Year.of throws for
+    // values outside the Year range, so check the range before converting.
+    is LongNode -> if (node.value in Year.MIN_VALUE..Year.MAX_VALUE)
+      Year.of(node.value.toInt()).valid()
+    else
+      ConfigFailure.DecodeError(node, type).invalid()
     else -> ConfigFailure.DecodeError(node, type).invalid()
   }
 }
