@@ -166,6 +166,14 @@ class ShortDecoder : NonNullableLeafDecoder<Short> {
         else -> ThrowableFailure(it)
       }
     }
+    // Int.toShort() wraps around the Short range (40_000 would become a negative Short) and
+    // Double.toInt() drops the fractional part, so explicitly require a whole value within Short
+    // range. Every Short is exactly representable as a Double, so this is lossless and matches
+    // the DoubleNode handling already present in IntDecoder and ByteDecoder.
+    is DoubleNode -> if (node.value in Short.MIN_VALUE.toDouble()..Short.MAX_VALUE.toDouble() && node.value % 1 == 0.0)
+      node.value.toInt().toShort().valid()
+    else
+      ConfigFailure.NumberConversionError(node, type).invalid()
     // Same overflow trap as IntDecoder.
     is LongNode -> if (node.value in Short.MIN_VALUE..Short.MAX_VALUE)
       node.value.toShort().valid()

@@ -3,6 +3,7 @@ package com.sksamuel.hoplite.decoder
 import com.sksamuel.hoplite.ConfigFailure
 import com.sksamuel.hoplite.DecoderConfig
 import com.sksamuel.hoplite.DecoderContext
+import com.sksamuel.hoplite.DoubleNode
 import com.sksamuel.hoplite.Pos
 import com.sksamuel.hoplite.StringNode
 import com.sksamuel.hoplite.defaultNodeTransformers
@@ -36,5 +37,33 @@ class ShortDecoderTest : FunSpec({
     val node = StringNode("123", Pos.NoPos, DotPath.root)
     val result = ShortDecoder().decode(node, Short::class.createType(), ctx())
     result shouldBe Validated.Valid(123.toShort())
+  }
+
+  // A whole, in-range DoubleNode should decode just like it does for IntDecoder and ByteDecoder.
+  // JSON/YAML/HOCON can represent an integer literal such as `67.0` as a DoubleNode, so a Short
+  // field would previously fail to decode a value that an Int or Byte field accepts.
+  test("ShortDecoder on a whole, in-range DoubleNode decodes successfully") {
+    val node = DoubleNode(67.0, Pos.NoPos, DotPath.root)
+    val result = ShortDecoder().decode(node, Short::class.createType(), ctx())
+    result shouldBe Validated.Valid(67.toShort())
+  }
+
+  test("ShortDecoder on a DoubleNode larger than Short.MAX_VALUE returns Invalid, not a truncated Short") {
+    val node = DoubleNode(40_000.0, Pos.NoPos, DotPath.root)
+    val result = ShortDecoder().decode(node, Short::class.createType(), ctx())
+    val invalid = result.shouldBeInstanceOf<Validated.Invalid<ConfigFailure>>()
+    invalid.error.shouldBeInstanceOf<ConfigFailure.NumberConversionError>()
+  }
+
+  test("ShortDecoder on a fractional DoubleNode returns Invalid, not a rounded Short") {
+    val node = DoubleNode(1.5, Pos.NoPos, DotPath.root)
+    val result = ShortDecoder().decode(node, Short::class.createType(), ctx())
+    result.shouldBeInstanceOf<Validated.Invalid<ConfigFailure>>()
+  }
+
+  test("ShortDecoder on a NaN DoubleNode returns Invalid") {
+    val node = DoubleNode(Double.NaN, Pos.NoPos, DotPath.root)
+    val result = ShortDecoder().decode(node, Short::class.createType(), ctx())
+    result.shouldBeInstanceOf<Validated.Invalid<ConfigFailure>>()
   }
 })
