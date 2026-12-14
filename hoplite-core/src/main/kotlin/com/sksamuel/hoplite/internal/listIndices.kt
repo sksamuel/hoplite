@@ -22,3 +22,14 @@ internal fun MapNode.toIndexedArray(context: DecoderContext): ArrayNode {
     pos, path, meta - LookupTreeBuilder.LIST_INDICES, delimiter, sourceKey,
   )
 }
+
+/**
+ * Marks this list's elements as used, for a collection decoder. An element's path may be its own, keyed by index
+ * (`databases.0`), rather than the list's: a list given by index from a lookup source (environment variables, system
+ * properties) is compacted into an array whose elements keep their indices, so strict mode would otherwise report
+ * the elements themselves as unused.
+ */
+internal fun ArrayNode.markElementsUsed(context: DecoderContext): ArrayNode {
+  elements.forEach { context.usedPaths.add(it.path) }
+  return this
+}

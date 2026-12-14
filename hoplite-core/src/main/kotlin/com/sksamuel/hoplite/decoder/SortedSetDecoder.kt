@@ -4,6 +4,7 @@ package com.sksamuel.hoplite.decoder
 
 import com.sksamuel.hoplite.MapNode
 import com.sksamuel.hoplite.internal.isListIndexMap
+import com.sksamuel.hoplite.internal.markElementsUsed
 import com.sksamuel.hoplite.internal.toIndexedArray
 
 import com.sksamuel.hoplite.ArrayNode
@@ -37,7 +38,7 @@ class SortedSetDecoder : NullHandlingDecoder<SortedSet<*>> {
     val t = type.arguments[0].type!!
 
     fun decode(node: ArrayNode, decoder: Decoder<*>): ConfigResult<SortedSet<*>> {
-      return node.elements.map { decoder.decode(it, t, context) }.sequence()
+      return node.markElementsUsed(context).elements.map { decoder.decode(it, t, context) }.sequence()
         .mapInvalid { ConfigFailure.CollectionElementErrors(node, it) }
         .map { it as List<Comparable<*>> }
         .map { it.toCollection(TreeSet()) }
