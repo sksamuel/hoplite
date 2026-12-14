@@ -1,0 +1,5 @@
+list:
+  - foo: "first element"
+    bar: "first element"
+  - foo: "second element"
+    bar: "second element"
