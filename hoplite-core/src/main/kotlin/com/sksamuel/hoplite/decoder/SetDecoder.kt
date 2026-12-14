@@ -2,6 +2,7 @@ package com.sksamuel.hoplite.decoder
 
 import com.sksamuel.hoplite.MapNode
 import com.sksamuel.hoplite.internal.isListIndexMap
+import com.sksamuel.hoplite.internal.markElementsUsed
 import com.sksamuel.hoplite.internal.toIndexedArray
 
 import com.sksamuel.hoplite.ArrayNode
@@ -28,7 +29,7 @@ class SetDecoder : NullHandlingDecoder<Set<*>> {
     val t = type.arguments[0].type!!
 
     fun <T> decode(node: ArrayNode, decoder: Decoder<T>): ConfigResult<Set<T>> {
-      return node.elements.map { decoder.decode(it, t, context) }.sequence()
+      return node.markElementsUsed(context).elements.map { decoder.decode(it, t, context) }.sequence()
         .mapInvalid { ConfigFailure.CollectionElementErrors(node, it) }
         .map { it.toSet() }
     }
