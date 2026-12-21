@@ -21,6 +21,9 @@ class Resolving(
   private val root: Node
 ) {
 
+  /** True when there are no resolvers, in which case [resolve] returns its node unchanged. */
+  internal val isEmpty: Boolean get() = resolvers.isEmpty()
+
   suspend fun resolve(node: Node, paramName: String, kclass: KClass<*>, context: DecoderContext): ConfigResult<Node> {
     return resolvers.fold<Resolver, ConfigResult<Node>>(node.valid()) { accOrInvalid, resolver ->
       accOrInvalid.flatMap { acc ->
