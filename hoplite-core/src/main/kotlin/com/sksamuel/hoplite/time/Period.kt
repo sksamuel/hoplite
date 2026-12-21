@@ -30,7 +30,10 @@ fun parsePeriod(s: String): ConfigResult<Period> {
     .flatMap { value ->
       when (Periods.unitMappings[unit]) {
         PeriodUnit.Day -> Period.ofDays(value).valid()
-        PeriodUnit.Week -> Period.ofWeeks(value).valid()
+        // Period.ofWeeks throws ArithmeticException when value * 7 overflows an Int, which
+        // escaped loadConfig as a raw exception. Report it as a config failure instead.
+        PeriodUnit.Week -> runCatching { Period.ofWeeks(value) }
+          .toValidated { ConfigFailure.Generic("Period $s is out of range") }
         PeriodUnit.Month -> Period.ofMonths(value).valid()
         PeriodUnit.Year -> Period.ofYears(value).valid()
         null -> ConfigFailure.Generic("Unknown period unit $unit").invalid()
