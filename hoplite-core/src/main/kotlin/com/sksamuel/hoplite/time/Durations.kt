@@ -4,9 +4,9 @@ import com.sksamuel.hoplite.ConfigFailure
 import com.sksamuel.hoplite.ConfigResult
 import com.sksamuel.hoplite.fp.flatMap
 import com.sksamuel.hoplite.fp.invalid
-import com.sksamuel.hoplite.fp.valid
 import com.sksamuel.hoplite.toValidated
 import java.time.Duration
+import java.time.temporal.ChronoUnit
 
 enum class DurationUnit {
   Day, Hour, Minute, Second, Millisecond, Microsecond, Nanosecond
@@ -31,15 +31,21 @@ fun parseDuration(s: String): ConfigResult<Duration> {
   return runCatching { s.trim().dropLast(unit.length).trim().toLong() }
     .toValidated { ConfigFailure.Generic("Cannot parse $s to into value/units") }
     .flatMap { value ->
-      when (Durations.unitMappings[unit]) {
-        DurationUnit.Day -> Duration.ofDays(value).valid()
-        DurationUnit.Hour -> Duration.ofHours(value).valid()
-        DurationUnit.Minute -> Duration.ofMinutes(value).valid()
-        DurationUnit.Second -> Duration.ofSeconds(value).valid()
-        DurationUnit.Millisecond -> Duration.ofMillis(value).valid()
-        DurationUnit.Microsecond -> Duration.ofNanos(value * 1000).valid()
-        DurationUnit.Nanosecond -> Duration.ofNanos(value).valid()
-        null -> ConfigFailure.Generic("Unknown duration unit $unit").invalid()
-      }
+      val durationUnit = Durations.unitMappings[unit]
+        ?: return@flatMap ConfigFailure.Generic("Unknown duration unit $unit").invalid()
+      // The Duration factories throw ArithmeticException when the value does not fit, which
+      // escaped loadConfig as a raw exception. Report it as a config failure instead.
+      runCatching {
+        when (durationUnit) {
+          DurationUnit.Day -> Duration.ofDays(value)
+          DurationUnit.Hour -> Duration.ofHours(value)
+          DurationUnit.Minute -> Duration.ofMinutes(value)
+          DurationUnit.Second -> Duration.ofSeconds(value)
+          DurationUnit.Millisecond -> Duration.ofMillis(value)
+          // value * 1000 silently wrapped around for large values and produced a negative duration.
+          DurationUnit.Microsecond -> Duration.of(value, ChronoUnit.MICROS)
+          DurationUnit.Nanosecond -> Duration.ofNanos(value)
+        }
+      }.toValidated { ConfigFailure.Generic("Duration $s is out of range") }
     }
 }
