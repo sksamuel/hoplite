@@ -36,6 +36,28 @@ class RangeDecodersTest : FunSpec({
     cfg.r shouldBe LongRange(-1000L, 1000L)
   }
 
+  listOf("10..20", "aa..z", "a..zz").forEach { value ->
+    test("CharRange should reject multi-character endpoints in $value") {
+      data class Cfg(val r: CharRange)
+      val result = ConfigLoaderBuilder.defaultWithoutPropertySources()
+        .addMapSource(mapOf("r" to value))
+        .build()
+        .loadConfig<Cfg>()
+      result.isInvalid() shouldBe true
+    }
+  }
+
+  mapOf("d..g" to 'd'..'g', "0..9" to '0'..'9').forEach { (value, expected) ->
+    test("CharRange should decode $value") {
+      data class Cfg(val r: CharRange)
+      val cfg = ConfigLoaderBuilder.defaultWithoutPropertySources()
+        .addMapSource(mapOf("r" to value))
+        .build()
+        .loadConfigOrThrow<Cfg>()
+      cfg.r shouldBe expected
+    }
+  }
+
   test("positive ranges still decode") {
     data class Cfg(val r: IntRange)
     val cfg = ConfigLoaderBuilder.defaultWithoutPropertySources()

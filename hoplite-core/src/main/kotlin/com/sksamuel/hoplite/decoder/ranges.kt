@@ -49,7 +49,7 @@ object RangeDecoders {
   // is a perfectly valid Kotlin range but `-5..5` could not be decoded. Allow an optional `-`.
   private val numericRangePattern = "(-?\\d+)\\.\\.(-?\\d+)".toRegex()
 
-  private val textRangePattern = "(\\w+)\\.\\.(\\w+)".toRegex()
+  private val textRangePattern = "(\\w)\\.\\.(\\w)".toRegex()
 
   fun intRange(value: String): Result<IntRange> {
     return extractContents(value, numericRangePattern)
