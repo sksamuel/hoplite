@@ -11,6 +11,7 @@ import com.sksamuel.hoplite.StringNode
 import com.sksamuel.hoplite.fp.valid
 import com.sksamuel.hoplite.DecoderContext
 import com.sksamuel.hoplite.transformer.PathNormalizer
+import com.sksamuel.hoplite.valueOrNull
 import com.sksamuel.hoplite.withMeta
 
 /**
@@ -38,10 +39,9 @@ object LookupPreprocessor : Preprocessor {
     fun lookup(key: String): String? {
       val normalizedKey =
         if (context.nodeTransformers.contains(PathNormalizer)) PathNormalizer.transformPathElement(key) else key
-      return when (val n = node.atPath(normalizedKey)) {
-        is StringNode -> n.value
-        else -> null
-      }
+      // Numbers and booleans from JSON, HOCON or TOML sources are LongNode/DoubleNode/BooleanNode,
+      // not StringNode, and must be substituted too.
+      return node.atPath(normalizedKey).valueOrNull()
     }
 
     fun replace(node: StringNode, regex: Regex): StringNode {
