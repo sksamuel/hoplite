@@ -10,7 +10,7 @@ class LocaleDecoderTest : StringSpec({
     data class Test(val a: Locale, val b: Locale)
 
     val config = ConfigLoader().loadConfigOrThrow<Test>("/test_locale.toml")
-    config.a shouldBe Locale.forLanguageTag("en_GB")
-    config.b shouldBe Locale.forLanguageTag("en_GB")
+    config.a shouldBe Locale.forLanguageTag("en-GB")
+    config.b shouldBe Locale.forLanguageTag("es-US")
   }
 })
