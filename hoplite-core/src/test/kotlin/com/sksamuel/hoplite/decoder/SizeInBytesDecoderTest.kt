@@ -45,6 +45,19 @@ class SizeInBytesDecoderTest : FunSpec({
     size.octets() shouldBe size.bytes()
   }
 
+  test("converting large byte counts does not round to the next unit") {
+    val size = SizeInBytes(9007199254740993L)
+    size.octets() shouldBe size.bytes()
+    SizeInBytes(Long.MAX_VALUE).kibibytes() shouldBe Long.MAX_VALUE / 1024
+    SizeInBytes(Long.MAX_VALUE).convert(InformationUnit.Zebibytes) shouldBe 0L
+  }
+
+  test("conversion to bits preserves precision and saturates on overflow") {
+    SizeInBytes(9007199254740993L).convert(InformationUnit.Bits) shouldBe 72057594037927944L
+    SizeInBytes(Long.MAX_VALUE).convert(InformationUnit.Bits) shouldBe Long.MAX_VALUE
+    SizeInBytes(Long.MIN_VALUE).convert(InformationUnit.Bits) shouldBe Long.MIN_VALUE
+  }
+
   test("parse keeps exact byte counts above 2^53") {
     SizeInBytes.parse("9007199254740993B")?.size shouldBe 9007199254740993L
     SizeInBytes.parse("9223372036854775807B")?.size shouldBe Long.MAX_VALUE

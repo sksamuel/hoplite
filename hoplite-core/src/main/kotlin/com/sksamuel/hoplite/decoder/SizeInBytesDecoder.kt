@@ -23,7 +23,10 @@ data class SizeInBytes(val size: Long) {
   fun gigabytes() = convert(InformationUnit.Gigabytes)
   fun gibibytes() = convert(InformationUnit.Gibibytes)
 
-  fun convert(unit: InformationUnit): Long = (size / unit.ratioToPrimary).toLong()
+  fun convert(unit: InformationUnit): Long = BigDecimal.valueOf(size)
+    .divideToIntegralValue(BigDecimal.valueOf(unit.ratioToPrimary))
+    .coerceIn(BigDecimal.valueOf(Long.MIN_VALUE), BigDecimal.valueOf(Long.MAX_VALUE))
+    .toLong()
 
   companion object {
     fun parse(input: String): SizeInBytes? {
