@@ -774,10 +774,10 @@ The preprocessor is able to transform the value (or return the input - aka ident
 For example, a preprocessor may choose to perform environment variable substitution, configure default values,
 perform database lookups, or whatever other custom action you need when the config is being resolved.
 
-You can add custom pre-processors in addition to the built in ones, by using the function `withPreprocessor` on the `ConfigLoader` class, and passing in an instance of the `Preprocessor` interface.
+You can add custom pre-processors in addition to the built in ones, by using the function `addPreprocessor` on the `ConfigLoaderBuilder` class, and passing in an instance of the `Preprocessor` interface.
 A typical use case of a custom preprocessor is to lookup some values in a database, or from a third party secrets store such as [Vault](https://www.vaultproject.io/) or [Amazon Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html).
 
-One way this can be implemented is to have a prefix, and then use a preprocessor to look for the prefix in strings, and if the prefix is present, use the rest of the string as a key to the service. The `PrefixProcessor` abstract class implements this by handling the node traversal, while leaving the specific processing as an exercise for the reader.
+One way this can be implemented is to have a prefix, and then use a preprocessor to look for the prefix in strings, and if the prefix is present, use the rest of the string as a key to the service. The `TraversingPrimitivePreprocessor` abstract class helps with this by handling the node traversal, while leaving the specific processing as an exercise for the reader.
 
 For example
 
@@ -795,14 +795,13 @@ This causes looped application of all preprocessors. This can be useful if you w
 
 ### Built-in Preprocessors
 
-These built-in preprocessors are registered automatically.
+These built-in preprocessors are registered automatically, unless noted otherwise.
 
 | Preprocessor                   | Function                                                                                                                                                                                                                                                                                                                                                                                                                                |
 |:-------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `EnvVarPreprocessor`           | Replaces any strings of the form ${VAR} with the environment variable $VAR if defined. These replacement strings can occur between other strings.<br/><br/>For example `foo: hello ${USERNAME}` would result in foo being assigned the value `hello Sam` assuming the env var `USERNAME` was set to `SAM`. Also the expressions can have default values using the usual bash expression style syntax `foo: hello ${USERNAME:-fallback}` |
-| `SystemPropertyPreprocessor`   | Replaces any strings of the form ${VAR} with the system property $VAR if defined. These replacement strings can occur between other strings.<br/><br/>For example `debug: ${DEBUG}` would result in debug being assigned the value `true` assuming the application had been started with `-Ddebug=true`                                                                                                                                 |
+| `EnvOrSystemPropertyPreprocessor` | Replaces any strings of the form ${VAR} with the system property VAR if defined, otherwise with the environment variable $VAR if defined. These replacement strings can occur between other strings.<br/><br/>For example `foo: hello ${USERNAME}` would result in foo being assigned the value `hello Sam` assuming the env var `USERNAME` was set to `Sam`, and `debug: ${debug}` would result in debug being assigned the value `true` assuming the application had been started with `-Ddebug=true`. Also the expressions can have default values using the usual bash expression style syntax `foo: hello ${USERNAME:-fallback}` |
 | `RandomPreprocessor`           | Inserts random strings into the config. See the section on Random Preprocessor for syntax.                                                                                                                                                                                                                                                                                                                                              |
-| `PropsFilePreprocessor`        | Replaces any strings of the form ${key} with the value of the key in a provided `java.util.Properties` file. The file can be specified by a `Path` or a resource on the classpath.                                                                                                                                                                                                                                                      |
+| `PropsPreprocessor`            | Replaces any strings of the form ${key} with the value of the key in a provided `java.util.Properties` file. The file can be specified by a `Path` or a resource on the classpath. Not registered automatically, so it must be added with `addPreprocessor`.                                                                                                                                                                            |
 | `LookupPreprocessor`           | Replaces any strings of the form {{key}} with the value of that node in the already parsed config. In other words, this allow substitution from config in one place to another place (even across files).                                                                                                                                                                                                                               |
 | `SecretFilesPreprocessor`      | Replaces any strings of the form `${secret:key}` with the contents of the file at `<basePath>/<key>`. Useful for Kubernetes / Docker deployments where each secret is mounted as a separate file inside a directory. Not registered automatically — see the [SecretFilesPreprocessor](#secretfilespreprocessor) section below for usage.                                                                                                  |
 
@@ -811,7 +810,7 @@ These built-in preprocessors are registered automatically.
 
 ### Optional Preprocessors
 
-These preprocessors must be added to the `ConfigBuilder` before they take effect, and require extra modules to be added to the build.
+These preprocessors must be added to the `ConfigLoaderBuilder` before they take effect, and require extra modules to be added to the build.
 
 | Preprocessor                    | Function                                                                                                                                                                                                                                                                                                               |
 |:--------------------------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -835,7 +834,7 @@ The random preprocessor replaces placeholder strings with random values.
 | ${random.int(k)}    | A positive random int between 0 and k    |
 | ${random.int(k, j)} | A random int between k and j             |
 | ${random.double}    | A random double                          |
-| ${random.boolean    | A random boolean                         |
+| ${random.boolean}   | A random boolean                         |
 | ${random.string(k)} | A random alphanumeric string of length k |
 | ${random.uuid}      | A randomly generated type 4 UUID         |
 
@@ -846,7 +845,7 @@ my.number=${random.int}
 my.bignumber=${random.long}
 my.uuid=${random.uuid}
 my.number.less.than.ten=${random.int(10)}
-my.number.in.range=${random.int[1024,65536]}
+my.number.in.range=${random.int(1024,65536)}
 ```
 
 ### SecretFilesPreprocessor
