@@ -2,6 +2,7 @@ package com.sksamuel.hoplite.decoder
 
 import com.sksamuel.hoplite.ConfigFailure
 import com.sksamuel.hoplite.ConfigResult
+import com.sksamuel.hoplite.codegen.GeneratedFactories
 import com.sksamuel.hoplite.fp.invalid
 import com.sksamuel.hoplite.fp.valid
 import java.util.ServiceLoader
@@ -43,12 +44,16 @@ inline fun <reified T : Any> DecoderRegistry.decoder(): ConfigResult<Decoder<T>>
 class DefaultDecoderRegistry(private val decoders: List<Decoder<*>>) : DecoderRegistry {
 
   override fun <T : Any> decoder(t: KClass<T>): ConfigResult<Decoder<T>> {
+    GeneratedFactories.find(t)?.let { return (GeneratedDataClassDecoder(it) as Decoder<T>).valid() }
     return decoder(t.createType()).map { it as Decoder<T> }
   }
 
   override fun decoder(type: KType): ConfigResult<Decoder<*>> {
     require(decoders.isNotEmpty()) { "Cannot find decoder in empty decoder registry" }
     require(type.classifier is KClass<*>) { "Only instances of KClass are supported [was ${type.classifier ?: type}]" }
+    // A class compiled with the Hoplite compiler plugin is bound by its generated factory. This is checked before
+    // asking each decoder if it supports the type, so that the class's reflection metadata is never loaded.
+    GeneratedFactories.find(type.classifier as KClass<*>)?.let { return GeneratedDataClassDecoder(it).valid() }
     val filteredDecoders = decoders.filter { it.supports(type) }
     val kclass = type.classifier as KClass<*>
     return when {

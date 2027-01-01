@@ -1,10 +1,14 @@
 rootProject.name = "hoplite"
 
 pluginManagement {
+   // the Hoplite compiler plugin is its own build (it needs the Kotlin compiler-plugin-dev-kit settings plugin)
+   includeBuild("hoplite-compiler-plugin/gradle-plugin")
    repositories {
       mavenLocal()
       mavenCentral()
       gradlePluginPortal()
+      // runtime of the Hoplite compiler plugin's Gradle plugin (Kotlin compiler-plugin-dev-kit, EAP)
+      maven("https://packages.jetbrains.team/maven/p/compiler-plugin-dev-kit/eap")
    }
 }
 
@@ -12,8 +16,12 @@ plugins {
    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
+includeBuild("hoplite-compiler-plugin")
+
 include(
    ":hoplite-core",
+   ":hoplite-benchmark",
+   ":hoplite-compiler-plugin-test",
    ":hoplite-azure",
    ":hoplite-aws",
    ":hoplite-aws2",
@@ -47,6 +55,8 @@ dependencyResolutionManagement {
    repositories {
       mavenCentral()
       mavenLocal()
+      // runtime of the Hoplite compiler plugin's Gradle plugin (Kotlin compiler-plugin-dev-kit, EAP)
+      maven("https://packages.jetbrains.team/maven/p/compiler-plugin-dev-kit/eap")
    }
    versionCatalogs {
       create("libs") {
